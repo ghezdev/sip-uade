@@ -1,3 +1,4 @@
-# CMD necesita CRLF en los scripts de Windows.
+* text=auto eol=lf
 *.bat text eol=crlf
-*.cmd text eol=crlf
+*.task -text
+*.mp4 -text

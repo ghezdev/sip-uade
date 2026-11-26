@@ -1,0 +1,10 @@
+**
+!Dockerfile
+!.dockerignore
+!requirements.txt
+!api.py
+!auth.py
+!database.py
+!schema.sql
+!telegram.py
+!notificaciones.py

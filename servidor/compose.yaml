@@ -1,0 +1,51 @@
+name: carewatch
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Definir POSTGRES_DB en servidor/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?Definir POSTGRES_USER en servidor/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en servidor/.env}
+    ports:
+      - "127.0.0.1:5434:5432"
+    volumes:
+      - datos_postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    stop_grace_period: 15s
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:?Definir POSTGRES_DB en servidor/.env}
+      POSTGRES_USER: ${POSTGRES_USER:?Definir POSTGRES_USER en servidor/.env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Definir POSTGRES_PASSWORD en servidor/.env}
+      POSTGRES_CONNECT_TIMEOUT_S: ${POSTGRES_CONNECT_TIMEOUT_S:?Definir POSTGRES_CONNECT_TIMEOUT_S}
+      POSTGRES_STATEMENT_TIMEOUT_MS: ${POSTGRES_STATEMENT_TIMEOUT_MS:?Definir POSTGRES_STATEMENT_TIMEOUT_MS}
+      POSTGRES_LOCK_TIMEOUT_MS: ${POSTGRES_LOCK_TIMEOUT_MS:?Definir POSTGRES_LOCK_TIMEOUT_MS}
+      JWT_SECRET: ${JWT_SECRET:?Definir JWT_SECRET en servidor/.env}
+      JWT_EXPIRATION_MINUTES: ${JWT_EXPIRATION_MINUTES:?Definir JWT_EXPIRATION_MINUTES}
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-}
+      TELEGRAM_TIMEOUT_S: ${TELEGRAM_TIMEOUT_S:-10}
+      TELEGRAM_OPERATION_TIMEOUT_S: ${TELEGRAM_OPERATION_TIMEOUT_S:-30}
+      TELEGRAM_RETRY_WAIT_S: ${TELEGRAM_RETRY_WAIT_S:-5}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-B", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).close()"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+    stop_grace_period: 15s
+volumes:
+  datos_postgres:
