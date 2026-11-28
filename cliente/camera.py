@@ -208,8 +208,10 @@ class Captura:
         opciones = self.visualizacion
         lineas = []
         if opciones["mostrar_estado"]:
+            lineas.append(f"Estado: {resultado['estado']}")
+        if opciones["mostrar_metricas"]:
             cuerpo = resultado["cuerpo"]
-            lineas.append(f"Estado: {resultado['estado']} | Seguimiento: {resultado['seguimiento']}")
+            lineas.append(f"Seguimiento: {resultado['seguimiento']}")
             criterio = "--" if resultado["criterio"] is None else resultado["criterio"].replace("_", " ")
             confirmacion = " | CAIDA CONFIRMADA" if resultado["confirmada"] else ""
             lineas.append(f"Criterio: {criterio}{confirmacion}")
@@ -221,7 +223,6 @@ class Captura:
             lineas.append(f"Intento: {motivo_intento}")
             pierna = cuerpo["pierna"] or "--"
             lineas.append(f"De pie ({cuerpo['fuente_pie']}, {pierna}): {cuerpo['motivo_pie']}")
-        if opciones["mostrar_metricas"]:
             if resultado["seguimiento"] != "VALIDO" or not medicion["valida"]:
                 lineas.append("2D: sin medicion valida")
             else:
@@ -249,22 +250,12 @@ class Captura:
                     f"   Muslo: {_numero(pierna['inclinacion_muslo_grados'])} | Inferior: {_numero(pierna['inclinacion_pierna_inferior_grados'])}",
                     f"   Cadera: {_numero(pierna['angulo_cadera_grados'])} | Rodilla: {_numero(pierna['angulo_rodilla_grados'])}",
                 ))
-        if opciones["mostrar_temporizadores"] and resultado["episodio_id"] is not None:
-            if resultado["caida_restante_s"] is not None:
-                lineas.append(f"Plazo para observar postura en suelo: {resultado['caida_restante_s']:.1f} s")
-            else:
-                lineas.append(f"Suelo: {resultado['suelo_s']:.1f} s | Intermedia sin pausa: {resultado['intermedia_s']:.1f} s")
-                if resultado["confirmacion_restante_s"] is not None:
-                    lineas.append(f"Confirmacion: {resultado['confirmacion_s']:.1f} s acumulados | Restan: {resultado['confirmacion_restante_s']:.1f} s")
-                lineas.append(f"Pausa de intentos disponible: {resultado['pausa_intentos_restante_s']:.1f} s")
-            if resultado["estado"] == "RECUPERANDOSE" or resultado["recuperacion_restante_s"] is not None:
-                if resultado["recuperacion_restante_s"] is None:
-                    lineas.append("Recuperacion: falta evidencia de postura de pie")
-                else:
-                    lineas.append(f"Recuperacion estable: {resultado['recuperacion_s']:.1f} s | "
-                                  f"Faltan: {resultado['recuperacion_restante_s']:.1f} s")
-            if resultado["transicion_objetivo"] is not None:
-                lineas.append(f"Transicion a {resultado['transicion_objetivo']}: {resultado['transicion_restante_s']:.2f} s")
+        if (opciones["mostrar_temporizadores"] and resultado["episodio_id"] is not None
+                and resultado["estado"] == "EN_SUELO"):
+            temporizador = f"Suelo observado: {resultado['suelo_s']:.1f} s"
+            if resultado["confirmacion_restante_s"] is not None:
+                temporizador += f" | Confirmacion en: {resultado['confirmacion_restante_s']:.1f} s"
+            lineas.append(temporizador)
         alerta = resultado.get("alerta")
         if alerta is not None:
             modo = "SIMULACION sin red" if alerta["simulacion"] else "SERVIDOR"
